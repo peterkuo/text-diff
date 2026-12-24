@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f6f4ee">
+  <meta name="description" content="字句抓漏（text-diff）— 專為非工程師設計的純本機、零上傳中文合約與文件差異比對工具，紅綠螢光標出字句增刪，自動抽出金額、日期與百分比異動。">
+  <title>字句抓漏</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./diff.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand-group">
+        <button id="backBtn" class="ghost-btn back-btn" type="button" hidden>← 修改文字</button>
+        <strong id="appTitle" class="app-title">字句抓漏</strong>
+        <span class="meta-version" dir="ltr"><small id="version"></small> <small class="byline">by TaiOne</small></span>
+      </div>
+      <div class="topbar-actions">
+        <select id="language" aria-label="語言"></select>
+        <button id="help" class="icon-btn" type="button" aria-label="使用說明" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <p id="privacyBanner" class="privacy-banner">全程本機運算，文字不會離開這台裝置</p>
+
+    <!-- Input View -->
+    <section id="inputView" class="view input-view" aria-label="輸入比對文字">
+      <div class="editor-grid">
+        <article class="paper-card">
+          <div class="card-head">
+            <label for="oldInput" id="oldLabel" class="card-title">舊版文字</label>
+            <div class="card-tools">
+              <button id="importOld" class="mini-btn" type="button">匯入</button>
+              <button id="pasteOld" class="mini-btn" type="button">貼上</button>
+              <input id="fileOld" type="file" accept=".txt,.md,.text,text/plain,text/markdown" hidden>
+            </div>
+          </div>
+          <textarea id="oldInput" class="paper-input" spellcheck="false" placeholder="貼上原本的合約、報價或稿件內容…"></textarea>
+          <div class="card-foot">
+            <span id="oldCount" class="char-count">0 字</span>
+            <div class="card-foot-actions">
+              <button id="undoOld" class="text-btn undo-btn" type="button" hidden>復原</button>
+              <button id="clearOld" class="text-btn" type="button">清空</button>
+            </div>
+          </div>
+        </article>
+
+        <article class="paper-card">
+          <div class="card-head">
+            <label for="newInput" id="newLabel" class="card-title">新版文字</label>
+            <div class="card-tools">
+              <button id="importNew" class="mini-btn" type="button">匯入</button>
+              <button id="pasteNew" class="mini-btn" type="button">貼上</button>
+              <input id="fileNew" type="file" accept=".txt,.md,.text,text/plain,text/markdown" hidden>
+            </div>
+          </div>
+          <textarea id="newInput" class="paper-input" spellcheck="false" placeholder="貼上修改後的新版本內容…"></textarea>
+          <div class="card-foot">
+            <span id="newCount" class="char-count">0 字</span>
+            <div class="card-foot-actions">
+              <button id="undoNew" class="text-btn undo-btn" type="button" hidden>復原</button>
+              <button id="clearNew" class="text-btn" type="button">清空</button>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <div class="sample-row">
+        <button id="loadSample" class="subtle-pill" type="button">載入示範合約試試</button>
+        <button id="swapBtn" class="subtle-pill" type="button" hidden>對調新舊版</button>
+      </div>
+
+      <p id="inputStatus" class="status-line" role="status" aria-live="polite"></p>
+    </section>
+
+    <!-- Result View -->
+    <section id="resultView" class="view result-view" aria-label="差異比對結果" hidden>
+      <aside id="summaryNote" class="sticky-note" aria-label="關鍵數字異動摘要">
+        <div class="note-head">
+          <strong id="summaryTitle" class="note-title">關鍵數字異動</strong>
+          <button id="copySummary" class="mini-btn note-copy" type="button">複製摘要</button>
+        </div>
+        <ul id="summaryList" class="summary-list"></ul>
+        <p id="summaryEmpty" class="summary-empty" hidden></p>
+      </aside>
+
+      <div class="result-toolbar">
+        <span id="diffStats" class="diff-stats" role="status"></span>
+        <div class="result-controls">
+          <div class="segmented" role="group" aria-label="檢視方式">
+            <button id="modeMerged" class="seg-btn" type="button" aria-pressed="true">疊看</button>
+            <button id="modeSplit" class="seg-btn" type="button" aria-pressed="false">並排</button>
+          </div>
+          <label class="toggle-chip">
+            <input id="onlyChanges" type="checkbox">
+            <span id="onlyChangesLabel">只看變動</span>
+          </label>
+        </div>
+      </div>
+
+      <div id="diffBoard" class="diff-board" aria-live="polite"></div>
+    </section>
+
+    <!-- Fixed Bottom Action Bar -->
+    <footer class="bottom-bar">
+      <div id="inputActionBar" class="bar-inner">
+        <button id="compareBtn" class="primary-btn" type="button">開始對照</button>
+      </div>
+      <div id="resultActionBar" class="bar-inner nav-bar" hidden>
+        <button id="prevChange" class="nav-btn" type="button">▲ 上一處</button>
+        <span id="changeIndicator" class="nav-indicator" dir="ltr">0 / 0</span>
+        <button id="nextChange" class="nav-btn" type="button">下一處 ▼</button>
+      </div>
+    </footer>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">使用說明</h2>
+      <button id="close" class="icon-btn" aria-label="關閉">×</button>
+    </form>
+
+    <section class="help-section" id="helpIntro">
+      <p id="helpP1">將<strong>舊版文字</strong>與<strong>新版文字</strong>貼入兩張紙卡（或匯入本機 <code>.txt</code>／<code>.md</code> 檔），按<strong>開始對照</strong>即可找出所有字句增刪。從 Word 或 PDF 審稿時，直接全選複製貼上即可。</p>
+      <p id="helpP2">刪除內容以<strong>淡紅螢光與刪除線</strong>標示，新增內容以<strong>淡綠螢光與底線</strong>標示。頂端便利貼會自動抽出有變動的<strong>金額、日期、百分比與數字</strong>，點擊任一筆可直接跳到內文位置。</p>
+      <p id="helpP3">所有比對皆在你的裝置本機完成，<strong>不會上傳任何文字到網路</strong>，也不會預設存進瀏覽器紀錄，保護合約與報價單隱私。</p>
+    </section>
+
+    <section class="help-section pref-section">
+      <h3 id="prefHeading">偏好設定</h3>
+      <label class="pref-row">
+        <input id="prefStrict" type="checkbox">
+        <span>
+          <strong id="prefStrictTitle">嚴格比對空白與換行</strong>
+          <small id="prefStrictDesc">關閉時會自動忽略 PDF 複製常見的斷行與多餘空白；開啟後逐行逐字比對。</small>
+        </span>
+      </label>
+      <label class="pref-row">
+        <input id="prefPersist" type="checkbox">
+        <span>
+          <strong id="prefPersistTitle">記住上次輸入（僅存本機）</strong>
+          <small id="prefPersistDesc">預設關閉以保護公用電腦隱私。開啟後重新整理會保留剛貼上的文字；關閉時會立即清除本機暫存。</small>
+        </span>
+      </label>
+    </section>
+
+    <!-- web:install -->
+    <section class="help-section">
+      <button id="update" type="button" data-text="checkUpdate" hidden>檢查更新並安裝</button>
+      <p data-text="browserUpdates"></p>
+      <span id="updateStatus" role="status"></span>
+      <a id="offline" href="./offline.html" download="text-diff.html">
+        <span data-text="download">下載離線版 HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+      </a>
+      <p data-text="downloadHelp"></p>
+      <details id="versions">
+        <summary data-text="pastTitle">歷史版本</summary>
+        <div class="current-version"><span data-text="pastCurrent">目前版本</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+        <p data-text="pastHint"></p>
+        <p id="versionNotice" role="status" hidden></p>
+        <ul id="pastVersions"></ul>
+        <button id="allVersions" type="button" data-text="pastAll" hidden>顯示全部版本</button>
+      </details>
+      <h3>iPhone / iPad</h3>
+      <p data-text="installApple"></p>
+      <h3>Android</h3>
+      <p data-text="installAndroid"></p>
+    </section>
+    <!-- /web:install -->
+
+    <footer class="dialog-foot">
+      <p data-text="author"></p>
+      <p class="more-apps-row">
+        <a id="moreAppsLink" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer">查看 TaiOne 的其他應用程式 ↗</a>
+      </p>
+      <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+    </footer>
+  </dialog>
+</body>
+</html>
