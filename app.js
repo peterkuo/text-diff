@@ -2,11 +2,75 @@
 
 const el = id => document.getElementById(id);
 const STORAGE_PREFIX = 'text-diff.';
+const STORAGE_SCHEMA_VERSION = 1;
+const PREFS_KEY = STORAGE_PREFIX + 'prefs';
 const LANG_KEY = STORAGE_PREFIX + 'language';
 const STRICT_KEY = STORAGE_PREFIX + 'strict';
 const PERSIST_KEY = STORAGE_PREFIX + 'persist';
 const DRAFT_OLD_KEY = STORAGE_PREFIX + 'draft.old';
 const DRAFT_NEW_KEY = STORAGE_PREFIX + 'draft.new';
+const SHARE_URL = 'https://peterkuo.github.io/text-diff/';
+const TOAST_MS = 1800;
+
+function storageGet(key) {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+
+function storageSet(key, value) {
+  try { localStorage.setItem(key, value); return true; } catch { return false; }
+}
+
+function storageRemove(key) {
+  try { localStorage.removeItem(key); return true; } catch { return false; }
+}
+
+function readPrefs() {
+  const fallback = {
+    schemaVersion: STORAGE_SCHEMA_VERSION,
+    lang: null,
+    strict: false,
+    persist: false
+  };
+  const raw = storageGet(PREFS_KEY);
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) &&
+          Number(parsed.schemaVersion) === STORAGE_SCHEMA_VERSION) {
+        return {
+          schemaVersion: STORAGE_SCHEMA_VERSION,
+          lang: typeof parsed.lang === 'string' ? matchLanguage(parsed.lang) || null : null,
+          strict: parsed.strict === true,
+          persist: parsed.persist === true
+        };
+      }
+    } catch { /* Corrupted JSON safely degrades to defaults below */ }
+  }
+  // Safe one-time migration from legacy flat keys (v001)
+  const legacyLang = matchLanguage(storageGet(LANG_KEY)) || null;
+  const legacyStrict = storageGet(STRICT_KEY) === '1';
+  const legacyPersist = storageGet(PERSIST_KEY) === '1';
+  return {
+    ...fallback,
+    lang: legacyLang,
+    strict: legacyStrict,
+    persist: legacyPersist
+  };
+}
+
+function savePrefs() {
+  const payload = {
+    schemaVersion: STORAGE_SCHEMA_VERSION,
+    lang: choice || null,
+    strict: Boolean(state.strict),
+    persist: Boolean(state.persist)
+  };
+  storageSet(PREFS_KEY, JSON.stringify(payload));
+  // Remove superseded legacy flat keys once migrated
+  storageRemove(LANG_KEY);
+  storageRemove(STRICT_KEY);
+  storageRemove(PERSIST_KEY);
+}
 
 // Stage A: rich zh-TW + en copy centralized here; other languages fall back cleanly.
 const APP_COPY = {
@@ -59,7 +123,13 @@ const APP_COPY = {
     moreApps: '查看 TaiOne 的其他應用程式 ↗',
     moreAppsAria: '查看 TaiOne 的其他應用程式（另開新分頁）',
     copyHeader: '【字句抓漏｜關鍵異動摘要】',
-    copyFooter: (k, c) => `共發現 ${k} 處關鍵數字異動、${c} 處段落變動。`
+    copyFooter: (k, c) => `共發現 ${k} 處關鍵數字異動、${c} 處段落變動。`,
+    shareText: '純本機、零上傳的中文合約與文件差異抓漏工具',
+    shareAria: '分享',
+    errorMsg: '畫面發生未預期的錯誤，可試著重設設定或重新載入。你的文字未被上傳。',
+    errorReset: '重設設定',
+    errorReload: '重新載入',
+    errorResetDone: '已重設設定。'
   },
   en: {
     appTitle: 'Text Diff',
@@ -110,7 +180,13 @@ const APP_COPY = {
     moreApps: 'More apps by TaiOne ↗',
     moreAppsAria: 'More apps by TaiOne (opens in a new tab)',
     copyHeader: '[Text Diff | Key Changes]',
-    copyFooter: (k, c) => `Found ${k} key numeric change(s) across ${c} changed section(s).`
+    copyFooter: (k, c) => `Found ${k} key numeric change(s) across ${c} changed section(s).`,
+    shareText: '100% local, zero-upload text & contract diff tool',
+    shareAria: 'Share',
+    errorMsg: 'Something went wrong. You can reset preferences or reload. Your text was never uploaded.',
+    errorReset: 'Reset settings',
+    errorReload: 'Reload',
+    errorResetDone: 'Settings reset.'
   }
 };
 
@@ -154,33 +230,123 @@ const inputActionBar = el('inputActionBar');
 const resultActionBar = el('resultActionBar');
 const backBtn = el('backBtn');
 
-let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
-try { choice ||= matchLanguage(localStorage.getItem(LANG_KEY)); } catch {}
+const savedPrefs = readPrefs();
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang')) || savedPrefs.lang || null;
 
 const state = {
   view: 'input', // 'input' | 'result'
   mode: window.innerWidth >= 860 ? 'split' : 'merged',
   onlyChanges: false,
-  strict: false,
-  persist: false,
+  strict: savedPrefs.strict,
+  persist: savedPrefs.persist,
   lastCleared: { old: '', new: '' },
   diffResult: null,
   changeBlockIndices: [],
   activeChangePos: -1
 };
 
-try {
-  state.strict = localStorage.getItem(STRICT_KEY) === '1';
-  state.persist = localStorage.getItem(PERSIST_KEY) === '1';
-  if (state.persist) {
-    oldInput.value = localStorage.getItem(DRAFT_OLD_KEY) || '';
-    newInput.value = localStorage.getItem(DRAFT_NEW_KEY) || '';
-  }
-} catch {}
+if (state.persist) {
+  oldInput.value = storageGet(DRAFT_OLD_KEY) || '';
+  newInput.value = storageGet(DRAFT_NEW_KEY) || '';
+}
 
 el('prefStrict').checked = state.strict;
 el('prefPersist').checked = state.persist;
 el('version').textContent = RELEASE;
+
+let toastTimer = null;
+let toastHideTimer = null;
+let shareFeedbackTimer = null;
+let copyBtnTimer = null;
+let errorShown = false;
+
+function showToast(msg) {
+  const node = el('toast');
+  if (!node || !msg) return;
+  clearTimeout(toastTimer);
+  clearTimeout(toastHideTimer);
+  node.textContent = msg;
+  node.hidden = false;
+  requestAnimationFrame(() => node.classList.add('is-visible'));
+  toastTimer = setTimeout(() => {
+    node.classList.remove('is-visible');
+    toastHideTimer = setTimeout(() => { node.hidden = true; }, 220);
+  }, TOAST_MS);
+}
+
+function showShareFeedback(msg, isError) {
+  const node = el('shareFeedback');
+  if (!node) return;
+  clearTimeout(shareFeedbackTimer);
+  node.textContent = msg;
+  node.classList.toggle('is-error', Boolean(isError));
+  node.classList.add('is-visible');
+  shareFeedbackTimer = setTimeout(() => {
+    node.classList.remove('is-visible');
+  }, isError ? 4000 : TOAST_MS);
+}
+
+function copyTextFallback(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch { ok = false; }
+  ta.remove();
+  return ok;
+}
+
+async function copyText(text) {
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch { /* fall through to execCommand fallback */ }
+  }
+  return copyTextFallback(text);
+}
+
+function resetAllSettings() {
+  for (const key of [PREFS_KEY, LANG_KEY, STRICT_KEY, PERSIST_KEY, DRAFT_OLD_KEY, DRAFT_NEW_KEY]) {
+    storageRemove(key);
+  }
+  choice = null;
+  state.strict = false;
+  state.persist = false;
+  el('prefStrict').checked = false;
+  el('prefPersist').checked = false;
+  translate();
+  const banner = el('errorBanner');
+  if (banner) banner.hidden = true;
+  errorShown = false;
+  showToast(ui().errorResetDone);
+}
+
+function showErrorEscape() {
+  if (errorShown) return;
+  errorShown = true;
+  const banner = el('errorBanner');
+  if (!banner) return;
+  const u = ui();
+  el('errorMessage').textContent = u.errorMsg;
+  el('errorReset').textContent = u.errorReset;
+  el('errorReload').textContent = u.errorReload;
+  banner.hidden = false;
+}
+
+window.addEventListener('error', () => showErrorEscape());
+window.addEventListener('unhandledrejection', () => showErrorEscape());
+
+if (el('errorReset')) el('errorReset').onclick = resetAllSettings;
+if (el('errorReload')) el('errorReload').onclick = () => history.go(0);
+if (el('errorDismiss')) el('errorDismiss').onclick = () => {
+  el('errorBanner').hidden = true;
+  errorShown = false;
+};
 
 // Used by site.js canApplyUpdate() to protect unsaved work
 function hasUnsavedWork() {
@@ -240,6 +406,12 @@ function translate() {
   el('prefStrictDesc').textContent = u.prefStrictDesc;
   el('prefPersistTitle').textContent = u.prefPersistTitle;
   el('prefPersistDesc').textContent = u.prefPersistDesc;
+  el('errorMessage').textContent = u.errorMsg;
+  el('errorReset').textContent = u.errorReset;
+  el('errorReload').textContent = u.errorReload;
+  el('errorDismiss').setAttribute('aria-label', t.close);
+  const shareSection = document.querySelector('.share-section');
+  if (shareSection) shareSection.setAttribute('aria-label', u.shareAria);
 
   const moreLink = el('moreAppsLink');
   if (moreLink) {
@@ -253,17 +425,13 @@ function translate() {
 
 function saveDraftIfEnabled() {
   if (!state.persist) return;
-  try {
-    localStorage.setItem(DRAFT_OLD_KEY, oldInput.value);
-    localStorage.setItem(DRAFT_NEW_KEY, newInput.value);
-  } catch {}
+  storageSet(DRAFT_OLD_KEY, oldInput.value);
+  storageSet(DRAFT_NEW_KEY, newInput.value);
 }
 
 function clearSavedDraft() {
-  try {
-    localStorage.removeItem(DRAFT_OLD_KEY);
-    localStorage.removeItem(DRAFT_NEW_KEY);
-  } catch {}
+  storageRemove(DRAFT_OLD_KEY);
+  storageRemove(DRAFT_NEW_KEY);
 }
 
 function updateCounts() {
@@ -508,7 +676,8 @@ function highlightActiveChange(shouldScroll) {
   if (!node) return;
   node.classList.add('is-active');
   if (shouldScroll) {
-    node.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    node.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
   }
 }
 
@@ -575,12 +744,13 @@ function bindClear(which, inputEl, clearBtn, undoBtn) {
 bindClear('old', oldInput, el('clearOld'), el('undoOld'));
 bindClear('new', newInput, el('clearNew'), el('undoNew'));
 
-function bindPaste(pasteBtn, inputEl) {
+function bindPaste(pasteBtn, inputEl, undoBtn) {
   pasteBtn.onclick = async () => {
     try {
       if (!navigator.clipboard?.readText) throw Error('No clipboard API');
       const text = await navigator.clipboard.readText();
       inputEl.value = text;
+      undoBtn.hidden = true;
       updateCounts();
       saveDraftIfEnabled();
       setStatus('');
@@ -591,10 +761,10 @@ function bindPaste(pasteBtn, inputEl) {
   };
 }
 
-bindPaste(el('pasteOld'), oldInput);
-bindPaste(el('pasteNew'), newInput);
+bindPaste(el('pasteOld'), oldInput, el('undoOld'));
+bindPaste(el('pasteNew'), newInput, el('undoNew'));
 
-function bindImport(btn, fileInput, textEl) {
+function bindImport(btn, fileInput, textEl, undoBtn) {
   btn.onclick = () => fileInput.click();
   fileInput.onchange = () => {
     const file = fileInput.files?.[0];
@@ -602,17 +772,19 @@ function bindImport(btn, fileInput, textEl) {
     const reader = new FileReader();
     reader.onload = () => {
       textEl.value = String(reader.result || '');
+      undoBtn.hidden = true;
       updateCounts();
       saveDraftIfEnabled();
-      setStatus(ui().imported(file.name));
+      showToast(ui().imported(file.name));
+      setStatus('');
       fileInput.value = '';
     };
     reader.readAsText(file, 'UTF-8');
   };
 }
 
-bindImport(el('importOld'), el('fileOld'), oldInput);
-bindImport(el('importNew'), el('fileNew'), newInput);
+bindImport(el('importOld'), el('fileOld'), oldInput, el('undoOld'));
+bindImport(el('importNew'), el('fileNew'), newInput, el('undoNew'));
 
 el('loadSample').onclick = () => {
   oldInput.value = SAMPLE_OLD;
@@ -630,7 +802,7 @@ el('swapBtn').onclick = () => {
   newInput.value = tmp;
   updateCounts();
   saveDraftIfEnabled();
-  setStatus(ui().swapped);
+  showToast(ui().swapped);
 };
 
 el('compareBtn').onclick = runCompare;
@@ -672,45 +844,74 @@ el('nextChange').onclick = () => {
 el('copySummary').onclick = async () => {
   const btn = el('copySummary');
   const u = ui();
-  const text = buildSummaryText();
-  try {
-    await navigator.clipboard.writeText(text);
-    btn.textContent = u.copied;
-    setTimeout(() => { btn.textContent = ui().copySummary; }, 1600);
-  } catch {
-    // Fallback copy via temporary textarea
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    ta.style.position = 'fixed';
-    ta.style.opacity = '0';
-    document.body.appendChild(ta);
-    ta.select();
-    try {
-      document.execCommand('copy');
-      btn.textContent = u.copied;
-      setTimeout(() => { btn.textContent = ui().copySummary; }, 1600);
-    } finally {
-      ta.remove();
-    }
-  }
+  const ok = await copyText(buildSummaryText());
+  if (!ok) return;
+  clearTimeout(copyBtnTimer);
+  btn.classList.add('is-copied');
+  showToast(u.copied);
+  copyBtnTimer = setTimeout(() => { btn.classList.remove('is-copied'); }, TOAST_MS);
 };
+
+// R053 Share button inside Help dialog top area
+if (el('shareApp')) {
+  el('shareApp').onclick = async () => {
+    const t = messages[currentLang()];
+    const u = ui();
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: u.pageTitle,
+          text: u.shareText,
+          url: SHARE_URL
+        });
+        return;
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
+        // Other errors (unsupported desktop share target, etc.) fall through to copy
+      }
+    }
+    const ok = await copyText(SHARE_URL);
+    if (ok) {
+      showShareFeedback(t.shareCopied, false);
+    } else {
+      showShareFeedback(`${t.shareFailed} ${SHARE_URL}`, true);
+    }
+  };
+}
 
 // Preferences inside Help dialog
 el('prefStrict').onchange = event => {
   state.strict = event.target.checked;
-  try { localStorage.setItem(STRICT_KEY, state.strict ? '1' : '0'); } catch {}
+  savePrefs();
   if (state.view === 'result') runCompare();
 };
 
 el('prefPersist').onchange = event => {
   state.persist = event.target.checked;
-  try { localStorage.setItem(PERSIST_KEY, state.persist ? '1' : '0'); } catch {}
+  savePrefs();
   if (state.persist) saveDraftIfEnabled();
   else clearSavedDraft();
 };
 
-// Keyboard shortcut: Ctrl+Enter / Cmd+Enter to compare from input view
+// Keyboard shortcuts: Ctrl/Cmd+Enter to compare, ? to open help, Esc to close help
 document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && dialog.open) {
+    event.preventDefault();
+    dialog.close();
+    return;
+  }
+  const target = event.target;
+  const typing = target && (
+    target.tagName === 'TEXTAREA' ||
+    target.tagName === 'INPUT' ||
+    target.tagName === 'SELECT' ||
+    target.isContentEditable
+  );
+  if (!dialog.open && !event.ctrlKey && !event.metaKey && !event.altKey && !typing && event.key === '?') {
+    event.preventDefault();
+    dialog.showModal();
+    return;
+  }
   if (state.view !== 'input' || dialog.open) return;
   if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
     event.preventDefault();
@@ -718,13 +919,15 @@ document.addEventListener('keydown', event => {
   }
 });
 
+// Close Help dialog when clicking backdrop
+dialog.addEventListener('click', event => {
+  if (event.target === dialog) dialog.close();
+});
+
 // Language & Help dialog
 language.onchange = () => {
   choice = matchLanguage(language.value);
-  try {
-    if (choice) localStorage.setItem(LANG_KEY, choice);
-    else localStorage.removeItem(LANG_KEY);
-  } catch {}
+  savePrefs();
   if (location.protocol !== 'file:') {
     const url = new URL(location.href);
     url.searchParams.delete('lang');

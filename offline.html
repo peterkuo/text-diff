@@ -6,18 +6,24 @@
   <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#f6f4ee">
   <meta name="description" content="字句抓漏（text-diff）— 專為非工程師設計的純本機、零上傳中文合約與文件差異比對工具，紅綠螢光標出字句增刪，自動抽出金額、日期與百分比異動。">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="字句抓漏 Text Diff">
+  <meta property="og:description" content="專為非工程師設計的純本機、零上傳中文合約與文件差異比對工具，紅綠螢光標出字句增刪，自動抽出金額、日期與百分比異動。">
+  <meta property="og:url" content="https://peterkuo.github.io/text-diff/">
+  <meta property="og:image" content="https://peterkuo.github.io/text-diff/icons/app-512.png">
   <title>字句抓漏</title>
   <meta name="robots" content="noindex">
   <style>
 :root {
   --top-gap: 48px;
   --bg: #f6f4ee;
-  --paper: #fdfcf9;
+  --surface: #fdfcf9;
+  --paper: var(--surface);
   --paper-muted: #f1eee5;
   --line: #e2ddd0;
-  --line-strong: #cfc9b8;
+  --line-strong: #c9c2b0;
   --ink: #2b2926;
-  --muted: #6f6a60;
+  --muted: #5e5950;
   --accent: #345747;
   --accent-hover: #284537;
   --accent-soft: #e6efe9;
@@ -26,10 +32,12 @@
   --ins-bg: #e2f2e7;
   --ins-ink: #1e5a38;
   --note-bg: #fbf7e8;
-  --note-line: #e6d9b1;
+  --note-line: #e3d5aa;
   --focus: #345747;
   --radius: 12px;
   --radius-sm: 8px;
+  --tap-min: 44px;
+  --shadow-card: 0 1px 2px rgba(43, 41, 38, 0.04), 0 4px 14px rgba(43, 41, 38, 0.03);
   --font: system-ui, -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
 }
 
@@ -73,7 +81,54 @@ button, input, textarea, select {
   padding-top: calc(env(safe-area-inset-top, 0px) + var(--top-gap));
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+}
+
+/* Global Error Escape Hatch */
+.error-banner {
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border: 1px solid #d9a7a6;
+  border-radius: var(--radius);
+  background: #fdf3f2;
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.error-message {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #6e1f20;
+  line-height: 1.5;
+}
+
+.error-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.error-btn {
+  border-color: #d9a7a6;
+  background: var(--surface);
+}
+
+.error-btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--surface);
+}
+
+.error-btn-primary:hover {
+  background: var(--accent-hover);
+}
+
+.error-dismiss {
+  margin-left: auto;
+  font-size: 1.15rem;
 }
 
 /* Topbar */
@@ -121,46 +176,67 @@ button, input, textarea, select {
 }
 
 #language {
-  height: 36px;
-  max-width: 116px;
+  min-height: var(--tap-min);
+  height: var(--tap-min);
+  max-width: 118px;
   padding: 0 8px;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
-  background: var(--paper);
-  font-size: 0.85rem;
+  background: var(--surface);
+  font-size: 0.86rem;
   cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+#language:hover {
+  border-color: var(--line-strong);
 }
 
 .icon-btn {
-  width: 36px;
-  height: 36px;
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  width: var(--tap-min);
+  height: var(--tap-min);
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
-  background: var(--paper);
+  background: var(--surface);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 1rem;
+  font-size: 1.05rem;
   font-weight: 600;
   cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
 }
 
 .icon-btn:hover {
   background: var(--paper-muted);
+  border-color: var(--line-strong);
+}
+
+.icon-btn:active,
+.ghost-btn:active,
+.mini-btn:active,
+.subtle-pill:active,
+.nav-btn:active,
+.share-btn:active {
+  transform: translateY(1px);
 }
 
 .ghost-btn {
   border: 1px solid var(--line);
-  background: var(--paper);
+  background: var(--surface);
   border-radius: var(--radius-sm);
-  padding: 6px 10px;
+  padding: 6px 12px;
   font-size: 0.9rem;
   cursor: pointer;
-  min-height: 36px;
+  min-height: var(--tap-min);
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
 }
 
 .ghost-btn:hover {
   background: var(--paper-muted);
+  border-color: var(--line-strong);
 }
 
 .privacy-banner {
@@ -203,13 +279,15 @@ button, input, textarea, select {
 }
 
 .paper-card {
-  background: var(--paper);
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   display: flex;
   flex-direction: column;
   overflow: hidden;
   min-height: 200px;
+  box-shadow: var(--shadow-card);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .card-head {
@@ -217,13 +295,13 @@ button, input, textarea, select {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 10px 12px 8px;
+  padding: 6px 10px 6px 14px;
   border-bottom: 1px solid var(--line);
   background: #faf8f2;
 }
 
 .card-title {
-  font-size: 0.92rem;
+  font-size: 0.94rem;
   font-weight: 600;
   color: var(--ink);
 }
@@ -235,17 +313,29 @@ button, input, textarea, select {
 
 .mini-btn {
   border: 1px solid var(--line);
-  background: var(--paper);
-  border-radius: 6px;
-  padding: 5px 10px;
-  font-size: 0.82rem;
-  min-height: 32px;
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+  padding: 6px 12px;
+  font-size: 0.85rem;
+  min-height: var(--tap-min);
+  min-width: var(--tap-min);
   cursor: pointer;
   color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
 }
 
 .mini-btn:hover {
   background: var(--paper-muted);
+  border-color: var(--line-strong);
+}
+
+.mini-btn.is-copied {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 .paper-input {
@@ -254,11 +344,15 @@ button, input, textarea, select {
   min-height: 150px;
   border: 0;
   resize: vertical;
-  padding: 12px;
+  padding: 12px 14px;
   background: transparent;
   font-size: 0.98rem;
   line-height: 1.7;
   color: var(--ink);
+}
+
+.paper-input::placeholder {
+  color: #6b655b;
 }
 
 .paper-input:focus {
@@ -267,15 +361,16 @@ button, input, textarea, select {
 
 .paper-card:focus-within {
   border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent), var(--shadow-card);
 }
 
 .card-foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 6px 12px 8px;
+  padding: 2px 6px 2px 14px;
   border-top: 1px solid #efece2;
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   color: var(--muted);
 }
 
@@ -285,18 +380,24 @@ button, input, textarea, select {
 
 .card-foot-actions {
   display: flex;
-  gap: 10px;
+  gap: 2px;
   align-items: center;
 }
 
 .text-btn {
   border: 0;
   background: transparent;
-  padding: 4px 6px;
-  font-size: 0.82rem;
+  padding: 6px 10px;
+  min-height: var(--tap-min);
+  min-width: var(--tap-min);
+  font-size: 0.84rem;
   color: var(--muted);
   cursor: pointer;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.15s ease, background-color 0.15s ease;
 }
 
 .text-btn:hover {
@@ -313,7 +414,7 @@ button, input, textarea, select {
   display: flex;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 10px;
 }
 
 .subtle-pill {
@@ -321,15 +422,17 @@ button, input, textarea, select {
   background: transparent;
   color: var(--muted);
   border-radius: 999px;
-  padding: 7px 14px;
-  font-size: 0.85rem;
+  padding: 8px 18px;
+  font-size: 0.88rem;
   cursor: pointer;
-  min-height: 36px;
+  min-height: var(--tap-min);
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
 }
 
 .subtle-pill:hover {
-  background: var(--paper);
+  background: var(--surface);
   color: var(--ink);
+  border-color: var(--accent);
 }
 
 .status-line {
@@ -344,8 +447,10 @@ button, input, textarea, select {
 .sticky-note {
   background: var(--note-bg);
   border: 1px solid var(--note-line);
+  border-top: 3px solid #cbb77c;
   border-radius: var(--radius);
   padding: 12px 14px;
+  box-shadow: var(--shadow-card);
 }
 
 .note-head {
@@ -378,18 +483,20 @@ button, input, textarea, select {
 
 .summary-item-btn {
   width: 100%;
+  min-height: var(--tap-min);
   text-align: left;
-  border: 1px solid rgba(155, 134, 77, 0.22);
-  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(155, 134, 77, 0.28);
+  background: rgba(255, 255, 255, 0.78);
   border-radius: var(--radius-sm);
-  padding: 8px 10px;
+  padding: 8px 12px;
   display: flex;
-  align-items: baseline;
+  align-items: center;
   flex-wrap: wrap;
   gap: 6px;
   cursor: pointer;
   font-size: 0.9rem;
   line-height: 1.45;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
 }
 
 .summary-item-btn:hover {
@@ -468,44 +575,46 @@ button, input, textarea, select {
 .seg-btn {
   border: 0;
   background: transparent;
-  padding: 5px 12px;
-  font-size: 0.84rem;
+  padding: 6px 14px;
+  font-size: 0.86rem;
   border-radius: 6px;
   cursor: pointer;
   color: var(--muted);
-  min-height: 32px;
+  min-height: var(--tap-min);
+  min-width: 58px;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .seg-btn[aria-pressed="true"] {
-  background: var(--paper);
+  background: var(--surface);
   color: var(--ink);
   font-weight: 600;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
 }
 
 .toggle-chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 10px;
-  min-height: 36px;
+  gap: 8px;
+  padding: 6px 12px;
+  min-height: var(--tap-min);
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
-  background: var(--paper);
-  font-size: 0.84rem;
+  background: var(--surface);
+  font-size: 0.86rem;
   cursor: pointer;
 }
 
 .toggle-chip input {
   accent-color: var(--accent);
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   margin: 0;
 }
 
 /* Diff Board */
 .diff-board {
-  background: var(--paper);
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   padding: 14px;
@@ -515,13 +624,16 @@ button, input, textarea, select {
   line-height: 1.85;
   font-size: 0.98rem;
   overflow-wrap: anywhere;
+  box-shadow: var(--shadow-card);
 }
 
 .diff-block {
   padding: 10px 12px;
   border-radius: var(--radius-sm);
   border-left: 3px solid transparent;
-  transition: background-color 0.15s ease;
+  scroll-margin-top: 24px;
+  scroll-margin-bottom: 96px;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .diff-block.is-same {
@@ -594,7 +706,7 @@ button, input, textarea, select {
 }
 
 .split-empty {
-  color: #b4afa3;
+  color: #6b655b;
   font-style: italic;
   font-size: 0.86rem;
 }
@@ -605,9 +717,11 @@ button, input, textarea, select {
   background: var(--paper-muted);
   color: var(--muted);
   border-radius: 999px;
-  padding: 6px 14px;
-  font-size: 0.82rem;
+  padding: 8px 18px;
+  min-height: var(--tap-min);
+  font-size: 0.85rem;
   cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .fold-btn:hover {
@@ -700,17 +814,45 @@ button, input, textarea, select {
   font-variant-numeric: tabular-nums;
 }
 
+/* Non-shifting floating Toast */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+  transform: translate(-50%, 8px);
+  background: var(--ink);
+  color: var(--surface);
+  padding: 10px 18px;
+  border-radius: 999px;
+  font-size: 0.88rem;
+  font-weight: 500;
+  line-height: 1.3;
+  max-width: min(92vw, 420px);
+  text-align: center;
+  box-shadow: 0 6px 20px rgba(43, 41, 38, 0.2);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 40;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.toast.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
 /* Help Dialog */
 dialog {
   width: min(560px, calc(100vw - 24px));
   max-height: calc(100dvh - 32px);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: var(--paper);
+  background: var(--surface);
   color: var(--ink);
   padding: 18px 20px;
   overflow-y: auto;
   line-height: 1.65;
+  box-shadow: 0 18px 48px rgba(34, 31, 26, 0.18);
 }
 
 dialog::backdrop {
@@ -727,6 +869,63 @@ dialog::backdrop {
 .dialog-head h2 {
   margin: 0;
   font-size: 1.12rem;
+}
+
+.share-section {
+  padding-top: 2px;
+  margin-bottom: 14px;
+}
+
+.share-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-height: var(--tap-min);
+}
+
+.share-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--tap-min);
+  padding: 8px 16px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, transform 0.08s ease;
+}
+
+.share-btn:hover {
+  background: var(--accent);
+  color: var(--surface);
+}
+
+.share-icon {
+  flex-shrink: 0;
+}
+
+.share-feedback {
+  font-size: 0.85rem;
+  color: var(--accent);
+  font-weight: 500;
+  min-height: 1.4em;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  overflow-wrap: anywhere;
+}
+
+.share-feedback.is-visible {
+  opacity: 1;
+}
+
+.share-feedback.is-error {
+  color: var(--del-ink);
 }
 
 .help-section {
@@ -782,10 +981,12 @@ dialog::backdrop {
 }
 
 #update,
-#offline {
+#offline,
+#allVersions {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  min-height: var(--tap-min);
   padding: 9px 14px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-sm);
@@ -798,7 +999,17 @@ dialog::backdrop {
   margin-bottom: 8px;
 }
 
+#update:hover,
+#offline:hover,
+#allVersions:hover {
+  background: var(--paper-muted);
+}
+
 #update[hidden] {
+  display: none;
+}
+
+#allVersions[hidden] {
   display: none;
 }
 
@@ -817,10 +1028,71 @@ dialog::backdrop {
 #versions summary {
   cursor: pointer;
   font-weight: 600;
+  min-height: var(--tap-min);
+  display: flex;
+  align-items: center;
 }
 
 #pastVersions {
-  padding-left: 18px;
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+#pastVersions li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+
+#pastVersions li > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+#pastVersions li > span {
+  display: inline-flex;
+  gap: 8px;
+}
+
+#pastVersions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--accent);
+  text-decoration: none;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+#pastVersions a:active {
+  opacity: 0.72;
+}
+
+.dialog-foot pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.78rem;
+  color: var(--muted);
+  background: var(--bg);
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
 }
 
 .dialog-foot {
@@ -837,7 +1109,9 @@ dialog::backdrop {
 }
 
 .more-apps-row a {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
   padding: 4px 0;
   font-weight: 600;
 }
@@ -877,10 +1151,28 @@ dialog::backdrop {
     padding-left: 8px;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
 </style>
 </head>
 <body>
   <main class="shell">
+    <aside id="errorBanner" class="error-banner" role="alert" hidden>
+      <p id="errorMessage" class="error-message">畫面發生未預期的錯誤，可試著重設設定或重新載入。你的文字未被上傳。</p>
+      <div class="error-actions">
+        <button id="errorReset" class="mini-btn error-btn" type="button">重設設定</button>
+        <button id="errorReload" class="mini-btn error-btn error-btn-primary" type="button">重新載入</button>
+        <button id="errorDismiss" class="text-btn error-dismiss" type="button" aria-label="關閉">×</button>
+      </div>
+    </aside>
+
     <header class="topbar">
       <div class="brand-group">
         <button id="backBtn" class="ghost-btn back-btn" type="button" hidden>← 修改文字</button>
@@ -986,11 +1278,27 @@ dialog::backdrop {
     </footer>
   </main>
 
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
   <dialog aria-labelledby="guide">
     <form method="dialog" class="dialog-head">
       <h2 id="guide" data-text="help">使用說明</h2>
       <button id="close" class="icon-btn" aria-label="關閉">×</button>
     </form>
+
+    <section class="help-section share-section" aria-label="分享">
+      <div class="share-row">
+        <button id="shareApp" class="share-btn" type="button">
+          <svg class="share-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/>
+            <polyline points="16 6 12 2 8 6"/>
+            <line x1="12" y1="2" x2="12" y2="15"/>
+          </svg>
+          <span data-text="shareApp">分享這個工具</span>
+        </button>
+        <span id="shareFeedback" class="share-feedback" role="status" aria-live="polite"></span>
+      </div>
+    </section>
 
     <section class="help-section" id="helpIntro">
       <p id="helpP1">將<strong>舊版文字</strong>與<strong>新版文字</strong>貼入兩張紙卡（或匯入本機 <code>.txt</code>／<code>.md</code> 檔），按<strong>開始對照</strong>即可找出所有字句增刪。從 Word 或 PDF 審稿時，直接全選複製貼上即可。</p>
@@ -1047,7 +1355,7 @@ SOFTWARE.</pre></details>
     </footer>
   </dialog>
 <script>
-const RELEASE = 'v001';
+const RELEASE = 'v002';
 </script>
 <script>
 'use strict';
@@ -1081,7 +1389,10 @@ const messages = {
     "checking": "Checking…",
     "latest": "Already up to date.",
     "updated": "Update saved. It will apply next time you open the app.",
-    "updateFailed": "Update failed. Try again when online."
+    "updateFailed": "Update failed. Try again when online.",
+    "shareApp": "Share this tool",
+    "shareCopied": "Link copied",
+    "shareFailed": "Could not copy automatically. Please copy the link manually."
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -1111,7 +1422,10 @@ const messages = {
     "checking": "檢查中…",
     "latest": "已是最新版。",
     "updated": "新版已下載，下次開啟時生效。",
-    "updateFailed": "更新失敗，請確認連線後再試。"
+    "updateFailed": "更新失敗，請確認連線後再試。",
+    "shareApp": "分享這個工具",
+    "shareCopied": "已複製連結",
+    "shareFailed": "無法自動複製，請手動複製網址。"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -1141,7 +1455,10 @@ const messages = {
     "checking": "检查中…",
     "latest": "已是最新版。",
     "updated": "新版已下载，下次打开时生效。",
-    "updateFailed": "更新失败，请检查网络后重试。"
+    "updateFailed": "更新失败，请检查网络后重试。",
+    "shareApp": "分享这个工具",
+    "shareCopied": "已复制链接",
+    "shareFailed": "无法自动复制，请手动复制网址。"
   },
   "ja": {
     "name": "日本語",
@@ -1171,7 +1488,10 @@ const messages = {
     "checking": "確認中…",
     "latest": "最新のバージョンです。",
     "updated": "次回起動時に新しいバージョンが適用されます。",
-    "updateFailed": "更新できませんでした。接続を確認して再試行してください。"
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。",
+    "shareApp": "このツールを共有",
+    "shareCopied": "リンクをコピーしました",
+    "shareFailed": "自動コピーできませんでした。URLを手動でコピーしてください。"
   },
   "ko": {
     "name": "한국어",
@@ -1201,7 +1521,10 @@ const messages = {
     "checking": "확인 중…",
     "latest": "최신 버전입니다.",
     "updated": "새 버전은 다음에 열 때 적용됩니다.",
-    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요."
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요.",
+    "shareApp": "이 도구 공유",
+    "shareCopied": "링크를 복사했습니다",
+    "shareFailed": "자동으로 복사할 수 없습니다. 주소를 직접 복사해 주세요."
   },
   "es": {
     "name": "Español",
@@ -1231,7 +1554,10 @@ const messages = {
     "checking": "Buscando…",
     "latest": "Ya tienes la última versión.",
     "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
-    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo."
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo.",
+    "shareApp": "Compartir esta herramienta",
+    "shareCopied": "Enlace copiado",
+    "shareFailed": "No se pudo copiar automáticamente. Copia la URL manualmente."
   },
   "pt": {
     "name": "Português",
@@ -1261,7 +1587,10 @@ const messages = {
     "checking": "Verificando…",
     "latest": "Você já tem a versão mais recente.",
     "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
-    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente."
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente.",
+    "shareApp": "Compartilhar esta ferramenta",
+    "shareCopied": "Link copiado",
+    "shareFailed": "Não foi possível copiar automaticamente. Copie o link manualmente."
   },
   "fr": {
     "name": "Français",
@@ -1291,7 +1620,10 @@ const messages = {
     "checking": "Vérification…",
     "latest": "La version est à jour.",
     "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
-    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez."
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez.",
+    "shareApp": "Partager cet outil",
+    "shareCopied": "Lien copié",
+    "shareFailed": "Impossible de copier automatiquement. Veuillez copier l’URL manuellement."
   },
   "de": {
     "name": "Deutsch",
@@ -1321,7 +1653,10 @@ const messages = {
     "checking": "Suche läuft…",
     "latest": "Die Version ist aktuell.",
     "updated": "Das Update wird beim nächsten Öffnen wirksam.",
-    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut."
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.",
+    "shareApp": "Dieses Tool teilen",
+    "shareCopied": "Link kopiert",
+    "shareFailed": "Automatisches Kopieren fehlgeschlagen. Bitte URL manuell kopieren."
   },
   "it": {
     "name": "Italiano",
@@ -1351,7 +1686,10 @@ const messages = {
     "checking": "Verifica in corso…",
     "latest": "Hai già la versione più recente.",
     "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
-    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova."
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova.",
+    "shareApp": "Condividi questo strumento",
+    "shareCopied": "Link copiato",
+    "shareFailed": "Impossibile copiare automaticamente. Copia manualmente il link."
   },
   "ru": {
     "name": "Русский",
@@ -1381,7 +1719,10 @@ const messages = {
     "checking": "Проверка…",
     "latest": "У вас последняя версия.",
     "updated": "Новая версия будет доступна при следующем запуске.",
-    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку."
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку.",
+    "shareApp": "Поделиться инструментом",
+    "shareCopied": "Ссылка скопирована",
+    "shareFailed": "Не удалось скопировать автоматически. Скопируйте ссылку вручную."
   },
   "tr": {
     "name": "Türkçe",
@@ -1411,7 +1752,10 @@ const messages = {
     "checking": "Kontrol ediliyor…",
     "latest": "Sürüm güncel.",
     "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
-    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin."
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin.",
+    "shareApp": "Bu aracı paylaş",
+    "shareCopied": "Bağlantı kopyalandı",
+    "shareFailed": "Otomatik kopyalanamadı. Lütfen bağlantıyı elle kopyalayın."
   },
   "ar": {
     "name": "العربية",
@@ -1441,7 +1785,10 @@ const messages = {
     "checking": "جارٍ التحقّق…",
     "latest": "لديك أحدث إصدار.",
     "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
-    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا."
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا.",
+    "shareApp": "مشاركة هذه الأداة",
+    "shareCopied": "تم نسخ الرابط",
+    "shareFailed": "تعذّر النسخ تلقائيًا. يُرجى نسخ الرابط يدويًا."
   },
   "hi": {
     "name": "हिन्दी",
@@ -1471,7 +1818,10 @@ const messages = {
     "checking": "जाँच जारी है…",
     "latest": "आपके पास नवीनतम संस्करण है।",
     "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
-    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।"
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।",
+    "shareApp": "यह टूल साझा करें",
+    "shareCopied": "लिंक कॉपी किया गया",
+    "shareFailed": "अपने आप कॉपी नहीं हो सका। कृपया लिंक मैन्युअल रूप से कॉपी करें।"
   },
   "bn": {
     "name": "বাংলা",
@@ -1501,7 +1851,10 @@ const messages = {
     "checking": "যাচাই চলছে…",
     "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
     "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
-    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।"
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।",
+    "shareApp": "এই টুলটি শেয়ার করুন",
+    "shareCopied": "লিংক কপি হয়েছে",
+    "shareFailed": "স্বয়ংক্রিয়ভাবে কপি করা যায়নি। অনুগ্রহ করে লিংকটি নিজে কপি করুন।"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -1531,7 +1884,10 @@ const messages = {
     "checking": "Memeriksa…",
     "latest": "Versi sudah terbaru.",
     "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
-    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi."
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi.",
+    "shareApp": "Bagikan alat ini",
+    "shareCopied": "Tautan disalin",
+    "shareFailed": "Tidak dapat menyalin otomatis. Silakan salin tautan secara manual."
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -1561,7 +1917,10 @@ const messages = {
     "checking": "Đang kiểm tra…",
     "latest": "Bạn đang dùng phiên bản mới nhất.",
     "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
-    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại."
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại.",
+    "shareApp": "Chia sẻ công cụ này",
+    "shareCopied": "Đã sao chép liên kết",
+    "shareFailed": "Không thể tự sao chép. Vui lòng sao chép liên kết thủ công."
   },
   "th": {
     "name": "ไทย",
@@ -1591,7 +1950,10 @@ const messages = {
     "checking": "กำลังตรวจสอบ…",
     "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
     "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
-    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง"
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
+    "shareApp": "แชร์เครื่องมือนี้",
+    "shareCopied": "คัดลอกลิงก์แล้ว",
+    "shareFailed": "ไม่สามารถคัดลอกอัตโนมัติได้ โปรดคัดลอกลิงก์ด้วยตนเอง"
   }
 };
 
@@ -2002,11 +2364,75 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
 
 const el = id => document.getElementById(id);
 const STORAGE_PREFIX = 'text-diff.';
+const STORAGE_SCHEMA_VERSION = 1;
+const PREFS_KEY = STORAGE_PREFIX + 'prefs';
 const LANG_KEY = STORAGE_PREFIX + 'language';
 const STRICT_KEY = STORAGE_PREFIX + 'strict';
 const PERSIST_KEY = STORAGE_PREFIX + 'persist';
 const DRAFT_OLD_KEY = STORAGE_PREFIX + 'draft.old';
 const DRAFT_NEW_KEY = STORAGE_PREFIX + 'draft.new';
+const SHARE_URL = 'https://peterkuo.github.io/text-diff/';
+const TOAST_MS = 1800;
+
+function storageGet(key) {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+
+function storageSet(key, value) {
+  try { localStorage.setItem(key, value); return true; } catch { return false; }
+}
+
+function storageRemove(key) {
+  try { localStorage.removeItem(key); return true; } catch { return false; }
+}
+
+function readPrefs() {
+  const fallback = {
+    schemaVersion: STORAGE_SCHEMA_VERSION,
+    lang: null,
+    strict: false,
+    persist: false
+  };
+  const raw = storageGet(PREFS_KEY);
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) &&
+          Number(parsed.schemaVersion) === STORAGE_SCHEMA_VERSION) {
+        return {
+          schemaVersion: STORAGE_SCHEMA_VERSION,
+          lang: typeof parsed.lang === 'string' ? matchLanguage(parsed.lang) || null : null,
+          strict: parsed.strict === true,
+          persist: parsed.persist === true
+        };
+      }
+    } catch { /* Corrupted JSON safely degrades to defaults below */ }
+  }
+  // Safe one-time migration from legacy flat keys (v001)
+  const legacyLang = matchLanguage(storageGet(LANG_KEY)) || null;
+  const legacyStrict = storageGet(STRICT_KEY) === '1';
+  const legacyPersist = storageGet(PERSIST_KEY) === '1';
+  return {
+    ...fallback,
+    lang: legacyLang,
+    strict: legacyStrict,
+    persist: legacyPersist
+  };
+}
+
+function savePrefs() {
+  const payload = {
+    schemaVersion: STORAGE_SCHEMA_VERSION,
+    lang: choice || null,
+    strict: Boolean(state.strict),
+    persist: Boolean(state.persist)
+  };
+  storageSet(PREFS_KEY, JSON.stringify(payload));
+  // Remove superseded legacy flat keys once migrated
+  storageRemove(LANG_KEY);
+  storageRemove(STRICT_KEY);
+  storageRemove(PERSIST_KEY);
+}
 
 // Stage A: rich zh-TW + en copy centralized here; other languages fall back cleanly.
 const APP_COPY = {
@@ -2059,7 +2485,13 @@ const APP_COPY = {
     moreApps: '查看 TaiOne 的其他應用程式 ↗',
     moreAppsAria: '查看 TaiOne 的其他應用程式（另開新分頁）',
     copyHeader: '【字句抓漏｜關鍵異動摘要】',
-    copyFooter: (k, c) => `共發現 ${k} 處關鍵數字異動、${c} 處段落變動。`
+    copyFooter: (k, c) => `共發現 ${k} 處關鍵數字異動、${c} 處段落變動。`,
+    shareText: '純本機、零上傳的中文合約與文件差異抓漏工具',
+    shareAria: '分享',
+    errorMsg: '畫面發生未預期的錯誤，可試著重設設定或重新載入。你的文字未被上傳。',
+    errorReset: '重設設定',
+    errorReload: '重新載入',
+    errorResetDone: '已重設設定。'
   },
   en: {
     appTitle: 'Text Diff',
@@ -2110,7 +2542,13 @@ const APP_COPY = {
     moreApps: 'More apps by TaiOne ↗',
     moreAppsAria: 'More apps by TaiOne (opens in a new tab)',
     copyHeader: '[Text Diff | Key Changes]',
-    copyFooter: (k, c) => `Found ${k} key numeric change(s) across ${c} changed section(s).`
+    copyFooter: (k, c) => `Found ${k} key numeric change(s) across ${c} changed section(s).`,
+    shareText: '100% local, zero-upload text & contract diff tool',
+    shareAria: 'Share',
+    errorMsg: 'Something went wrong. You can reset preferences or reload. Your text was never uploaded.',
+    errorReset: 'Reset settings',
+    errorReload: 'Reload',
+    errorResetDone: 'Settings reset.'
   }
 };
 
@@ -2154,33 +2592,123 @@ const inputActionBar = el('inputActionBar');
 const resultActionBar = el('resultActionBar');
 const backBtn = el('backBtn');
 
-let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
-try { choice ||= matchLanguage(localStorage.getItem(LANG_KEY)); } catch {}
+const savedPrefs = readPrefs();
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang')) || savedPrefs.lang || null;
 
 const state = {
   view: 'input', // 'input' | 'result'
   mode: window.innerWidth >= 860 ? 'split' : 'merged',
   onlyChanges: false,
-  strict: false,
-  persist: false,
+  strict: savedPrefs.strict,
+  persist: savedPrefs.persist,
   lastCleared: { old: '', new: '' },
   diffResult: null,
   changeBlockIndices: [],
   activeChangePos: -1
 };
 
-try {
-  state.strict = localStorage.getItem(STRICT_KEY) === '1';
-  state.persist = localStorage.getItem(PERSIST_KEY) === '1';
-  if (state.persist) {
-    oldInput.value = localStorage.getItem(DRAFT_OLD_KEY) || '';
-    newInput.value = localStorage.getItem(DRAFT_NEW_KEY) || '';
-  }
-} catch {}
+if (state.persist) {
+  oldInput.value = storageGet(DRAFT_OLD_KEY) || '';
+  newInput.value = storageGet(DRAFT_NEW_KEY) || '';
+}
 
 el('prefStrict').checked = state.strict;
 el('prefPersist').checked = state.persist;
 el('version').textContent = RELEASE;
+
+let toastTimer = null;
+let toastHideTimer = null;
+let shareFeedbackTimer = null;
+let copyBtnTimer = null;
+let errorShown = false;
+
+function showToast(msg) {
+  const node = el('toast');
+  if (!node || !msg) return;
+  clearTimeout(toastTimer);
+  clearTimeout(toastHideTimer);
+  node.textContent = msg;
+  node.hidden = false;
+  requestAnimationFrame(() => node.classList.add('is-visible'));
+  toastTimer = setTimeout(() => {
+    node.classList.remove('is-visible');
+    toastHideTimer = setTimeout(() => { node.hidden = true; }, 220);
+  }, TOAST_MS);
+}
+
+function showShareFeedback(msg, isError) {
+  const node = el('shareFeedback');
+  if (!node) return;
+  clearTimeout(shareFeedbackTimer);
+  node.textContent = msg;
+  node.classList.toggle('is-error', Boolean(isError));
+  node.classList.add('is-visible');
+  shareFeedbackTimer = setTimeout(() => {
+    node.classList.remove('is-visible');
+  }, isError ? 4000 : TOAST_MS);
+}
+
+function copyTextFallback(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch { ok = false; }
+  ta.remove();
+  return ok;
+}
+
+async function copyText(text) {
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch { /* fall through to execCommand fallback */ }
+  }
+  return copyTextFallback(text);
+}
+
+function resetAllSettings() {
+  for (const key of [PREFS_KEY, LANG_KEY, STRICT_KEY, PERSIST_KEY, DRAFT_OLD_KEY, DRAFT_NEW_KEY]) {
+    storageRemove(key);
+  }
+  choice = null;
+  state.strict = false;
+  state.persist = false;
+  el('prefStrict').checked = false;
+  el('prefPersist').checked = false;
+  translate();
+  const banner = el('errorBanner');
+  if (banner) banner.hidden = true;
+  errorShown = false;
+  showToast(ui().errorResetDone);
+}
+
+function showErrorEscape() {
+  if (errorShown) return;
+  errorShown = true;
+  const banner = el('errorBanner');
+  if (!banner) return;
+  const u = ui();
+  el('errorMessage').textContent = u.errorMsg;
+  el('errorReset').textContent = u.errorReset;
+  el('errorReload').textContent = u.errorReload;
+  banner.hidden = false;
+}
+
+window.addEventListener('error', () => showErrorEscape());
+window.addEventListener('unhandledrejection', () => showErrorEscape());
+
+if (el('errorReset')) el('errorReset').onclick = resetAllSettings;
+if (el('errorReload')) el('errorReload').onclick = () => history.go(0);
+if (el('errorDismiss')) el('errorDismiss').onclick = () => {
+  el('errorBanner').hidden = true;
+  errorShown = false;
+};
 
 // Used by site.js canApplyUpdate() to protect unsaved work
 function hasUnsavedWork() {
@@ -2240,6 +2768,12 @@ function translate() {
   el('prefStrictDesc').textContent = u.prefStrictDesc;
   el('prefPersistTitle').textContent = u.prefPersistTitle;
   el('prefPersistDesc').textContent = u.prefPersistDesc;
+  el('errorMessage').textContent = u.errorMsg;
+  el('errorReset').textContent = u.errorReset;
+  el('errorReload').textContent = u.errorReload;
+  el('errorDismiss').setAttribute('aria-label', t.close);
+  const shareSection = document.querySelector('.share-section');
+  if (shareSection) shareSection.setAttribute('aria-label', u.shareAria);
 
   const moreLink = el('moreAppsLink');
   if (moreLink) {
@@ -2253,17 +2787,13 @@ function translate() {
 
 function saveDraftIfEnabled() {
   if (!state.persist) return;
-  try {
-    localStorage.setItem(DRAFT_OLD_KEY, oldInput.value);
-    localStorage.setItem(DRAFT_NEW_KEY, newInput.value);
-  } catch {}
+  storageSet(DRAFT_OLD_KEY, oldInput.value);
+  storageSet(DRAFT_NEW_KEY, newInput.value);
 }
 
 function clearSavedDraft() {
-  try {
-    localStorage.removeItem(DRAFT_OLD_KEY);
-    localStorage.removeItem(DRAFT_NEW_KEY);
-  } catch {}
+  storageRemove(DRAFT_OLD_KEY);
+  storageRemove(DRAFT_NEW_KEY);
 }
 
 function updateCounts() {
@@ -2508,7 +3038,8 @@ function highlightActiveChange(shouldScroll) {
   if (!node) return;
   node.classList.add('is-active');
   if (shouldScroll) {
-    node.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    node.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
   }
 }
 
@@ -2575,12 +3106,13 @@ function bindClear(which, inputEl, clearBtn, undoBtn) {
 bindClear('old', oldInput, el('clearOld'), el('undoOld'));
 bindClear('new', newInput, el('clearNew'), el('undoNew'));
 
-function bindPaste(pasteBtn, inputEl) {
+function bindPaste(pasteBtn, inputEl, undoBtn) {
   pasteBtn.onclick = async () => {
     try {
       if (!navigator.clipboard?.readText) throw Error('No clipboard API');
       const text = await navigator.clipboard.readText();
       inputEl.value = text;
+      undoBtn.hidden = true;
       updateCounts();
       saveDraftIfEnabled();
       setStatus('');
@@ -2591,10 +3123,10 @@ function bindPaste(pasteBtn, inputEl) {
   };
 }
 
-bindPaste(el('pasteOld'), oldInput);
-bindPaste(el('pasteNew'), newInput);
+bindPaste(el('pasteOld'), oldInput, el('undoOld'));
+bindPaste(el('pasteNew'), newInput, el('undoNew'));
 
-function bindImport(btn, fileInput, textEl) {
+function bindImport(btn, fileInput, textEl, undoBtn) {
   btn.onclick = () => fileInput.click();
   fileInput.onchange = () => {
     const file = fileInput.files?.[0];
@@ -2602,17 +3134,19 @@ function bindImport(btn, fileInput, textEl) {
     const reader = new FileReader();
     reader.onload = () => {
       textEl.value = String(reader.result || '');
+      undoBtn.hidden = true;
       updateCounts();
       saveDraftIfEnabled();
-      setStatus(ui().imported(file.name));
+      showToast(ui().imported(file.name));
+      setStatus('');
       fileInput.value = '';
     };
     reader.readAsText(file, 'UTF-8');
   };
 }
 
-bindImport(el('importOld'), el('fileOld'), oldInput);
-bindImport(el('importNew'), el('fileNew'), newInput);
+bindImport(el('importOld'), el('fileOld'), oldInput, el('undoOld'));
+bindImport(el('importNew'), el('fileNew'), newInput, el('undoNew'));
 
 el('loadSample').onclick = () => {
   oldInput.value = SAMPLE_OLD;
@@ -2630,7 +3164,7 @@ el('swapBtn').onclick = () => {
   newInput.value = tmp;
   updateCounts();
   saveDraftIfEnabled();
-  setStatus(ui().swapped);
+  showToast(ui().swapped);
 };
 
 el('compareBtn').onclick = runCompare;
@@ -2672,45 +3206,74 @@ el('nextChange').onclick = () => {
 el('copySummary').onclick = async () => {
   const btn = el('copySummary');
   const u = ui();
-  const text = buildSummaryText();
-  try {
-    await navigator.clipboard.writeText(text);
-    btn.textContent = u.copied;
-    setTimeout(() => { btn.textContent = ui().copySummary; }, 1600);
-  } catch {
-    // Fallback copy via temporary textarea
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    ta.style.position = 'fixed';
-    ta.style.opacity = '0';
-    document.body.appendChild(ta);
-    ta.select();
-    try {
-      document.execCommand('copy');
-      btn.textContent = u.copied;
-      setTimeout(() => { btn.textContent = ui().copySummary; }, 1600);
-    } finally {
-      ta.remove();
-    }
-  }
+  const ok = await copyText(buildSummaryText());
+  if (!ok) return;
+  clearTimeout(copyBtnTimer);
+  btn.classList.add('is-copied');
+  showToast(u.copied);
+  copyBtnTimer = setTimeout(() => { btn.classList.remove('is-copied'); }, TOAST_MS);
 };
+
+// R053 Share button inside Help dialog top area
+if (el('shareApp')) {
+  el('shareApp').onclick = async () => {
+    const t = messages[currentLang()];
+    const u = ui();
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: u.pageTitle,
+          text: u.shareText,
+          url: SHARE_URL
+        });
+        return;
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
+        // Other errors (unsupported desktop share target, etc.) fall through to copy
+      }
+    }
+    const ok = await copyText(SHARE_URL);
+    if (ok) {
+      showShareFeedback(t.shareCopied, false);
+    } else {
+      showShareFeedback(`${t.shareFailed} ${SHARE_URL}`, true);
+    }
+  };
+}
 
 // Preferences inside Help dialog
 el('prefStrict').onchange = event => {
   state.strict = event.target.checked;
-  try { localStorage.setItem(STRICT_KEY, state.strict ? '1' : '0'); } catch {}
+  savePrefs();
   if (state.view === 'result') runCompare();
 };
 
 el('prefPersist').onchange = event => {
   state.persist = event.target.checked;
-  try { localStorage.setItem(PERSIST_KEY, state.persist ? '1' : '0'); } catch {}
+  savePrefs();
   if (state.persist) saveDraftIfEnabled();
   else clearSavedDraft();
 };
 
-// Keyboard shortcut: Ctrl+Enter / Cmd+Enter to compare from input view
+// Keyboard shortcuts: Ctrl/Cmd+Enter to compare, ? to open help, Esc to close help
 document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && dialog.open) {
+    event.preventDefault();
+    dialog.close();
+    return;
+  }
+  const target = event.target;
+  const typing = target && (
+    target.tagName === 'TEXTAREA' ||
+    target.tagName === 'INPUT' ||
+    target.tagName === 'SELECT' ||
+    target.isContentEditable
+  );
+  if (!dialog.open && !event.ctrlKey && !event.metaKey && !event.altKey && !typing && event.key === '?') {
+    event.preventDefault();
+    dialog.showModal();
+    return;
+  }
   if (state.view !== 'input' || dialog.open) return;
   if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
     event.preventDefault();
@@ -2718,13 +3281,15 @@ document.addEventListener('keydown', event => {
   }
 });
 
+// Close Help dialog when clicking backdrop
+dialog.addEventListener('click', event => {
+  if (event.target === dialog) dialog.close();
+});
+
 // Language & Help dialog
 language.onchange = () => {
   choice = matchLanguage(language.value);
-  try {
-    if (choice) localStorage.setItem(LANG_KEY, choice);
-    else localStorage.removeItem(LANG_KEY);
-  } catch {}
+  savePrefs();
   if (location.protocol !== 'file:') {
     const url = new URL(location.href);
     url.searchParams.delete('lang');

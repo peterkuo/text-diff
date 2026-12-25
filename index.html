@@ -6,6 +6,11 @@
   <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#f6f4ee">
   <meta name="description" content="字句抓漏（text-diff）— 專為非工程師設計的純本機、零上傳中文合約與文件差異比對工具，紅綠螢光標出字句增刪，自動抽出金額、日期與百分比異動。">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="字句抓漏 Text Diff">
+  <meta property="og:description" content="專為非工程師設計的純本機、零上傳中文合約與文件差異比對工具，紅綠螢光標出字句增刪，自動抽出金額、日期與百分比異動。">
+  <meta property="og:url" content="https://peterkuo.github.io/text-diff/">
+  <meta property="og:image" content="https://peterkuo.github.io/text-diff/icons/app-512.png">
   <title>字句抓漏</title>
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
@@ -23,6 +28,15 @@
 </head>
 <body>
   <main class="shell">
+    <aside id="errorBanner" class="error-banner" role="alert" hidden>
+      <p id="errorMessage" class="error-message">畫面發生未預期的錯誤，可試著重設設定或重新載入。你的文字未被上傳。</p>
+      <div class="error-actions">
+        <button id="errorReset" class="mini-btn error-btn" type="button">重設設定</button>
+        <button id="errorReload" class="mini-btn error-btn error-btn-primary" type="button">重新載入</button>
+        <button id="errorDismiss" class="text-btn error-dismiss" type="button" aria-label="關閉">×</button>
+      </div>
+    </aside>
+
     <header class="topbar">
       <div class="brand-group">
         <button id="backBtn" class="ghost-btn back-btn" type="button" hidden>← 修改文字</button>
@@ -128,11 +142,27 @@
     </footer>
   </main>
 
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
   <dialog aria-labelledby="guide">
     <form method="dialog" class="dialog-head">
       <h2 id="guide" data-text="help">使用說明</h2>
       <button id="close" class="icon-btn" aria-label="關閉">×</button>
     </form>
+
+    <section class="help-section share-section" aria-label="分享">
+      <div class="share-row">
+        <button id="shareApp" class="share-btn" type="button">
+          <svg class="share-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/>
+            <polyline points="16 6 12 2 8 6"/>
+            <line x1="12" y1="2" x2="12" y2="15"/>
+          </svg>
+          <span data-text="shareApp">分享這個工具</span>
+        </button>
+        <span id="shareFeedback" class="share-feedback" role="status" aria-live="polite"></span>
+      </div>
+    </section>
 
     <section class="help-section" id="helpIntro">
       <p id="helpP1">將<strong>舊版文字</strong>與<strong>新版文字</strong>貼入兩張紙卡（或匯入本機 <code>.txt</code>／<code>.md</code> 檔），按<strong>開始對照</strong>即可找出所有字句增刪。從 Word 或 PDF 審稿時，直接全選複製貼上即可。</p>

@@ -29,7 +29,10 @@ const messages = {
     "checking": "Checking…",
     "latest": "Already up to date.",
     "updated": "Update saved. It will apply next time you open the app.",
-    "updateFailed": "Update failed. Try again when online."
+    "updateFailed": "Update failed. Try again when online.",
+    "shareApp": "Share this tool",
+    "shareCopied": "Link copied",
+    "shareFailed": "Could not copy automatically. Please copy the link manually."
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -59,7 +62,10 @@ const messages = {
     "checking": "檢查中…",
     "latest": "已是最新版。",
     "updated": "新版已下載，下次開啟時生效。",
-    "updateFailed": "更新失敗，請確認連線後再試。"
+    "updateFailed": "更新失敗，請確認連線後再試。",
+    "shareApp": "分享這個工具",
+    "shareCopied": "已複製連結",
+    "shareFailed": "無法自動複製，請手動複製網址。"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -89,7 +95,10 @@ const messages = {
     "checking": "检查中…",
     "latest": "已是最新版。",
     "updated": "新版已下载，下次打开时生效。",
-    "updateFailed": "更新失败，请检查网络后重试。"
+    "updateFailed": "更新失败，请检查网络后重试。",
+    "shareApp": "分享这个工具",
+    "shareCopied": "已复制链接",
+    "shareFailed": "无法自动复制，请手动复制网址。"
   },
   "ja": {
     "name": "日本語",
@@ -119,7 +128,10 @@ const messages = {
     "checking": "確認中…",
     "latest": "最新のバージョンです。",
     "updated": "次回起動時に新しいバージョンが適用されます。",
-    "updateFailed": "更新できませんでした。接続を確認して再試行してください。"
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。",
+    "shareApp": "このツールを共有",
+    "shareCopied": "リンクをコピーしました",
+    "shareFailed": "自動コピーできませんでした。URLを手動でコピーしてください。"
   },
   "ko": {
     "name": "한국어",
@@ -149,7 +161,10 @@ const messages = {
     "checking": "확인 중…",
     "latest": "최신 버전입니다.",
     "updated": "새 버전은 다음에 열 때 적용됩니다.",
-    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요."
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요.",
+    "shareApp": "이 도구 공유",
+    "shareCopied": "링크를 복사했습니다",
+    "shareFailed": "자동으로 복사할 수 없습니다. 주소를 직접 복사해 주세요."
   },
   "es": {
     "name": "Español",
@@ -179,7 +194,10 @@ const messages = {
     "checking": "Buscando…",
     "latest": "Ya tienes la última versión.",
     "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
-    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo."
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo.",
+    "shareApp": "Compartir esta herramienta",
+    "shareCopied": "Enlace copiado",
+    "shareFailed": "No se pudo copiar automáticamente. Copia la URL manualmente."
   },
   "pt": {
     "name": "Português",
@@ -209,7 +227,10 @@ const messages = {
     "checking": "Verificando…",
     "latest": "Você já tem a versão mais recente.",
     "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
-    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente."
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente.",
+    "shareApp": "Compartilhar esta ferramenta",
+    "shareCopied": "Link copiado",
+    "shareFailed": "Não foi possível copiar automaticamente. Copie o link manualmente."
   },
   "fr": {
     "name": "Français",
@@ -239,7 +260,10 @@ const messages = {
     "checking": "Vérification…",
     "latest": "La version est à jour.",
     "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
-    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez."
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez.",
+    "shareApp": "Partager cet outil",
+    "shareCopied": "Lien copié",
+    "shareFailed": "Impossible de copier automatiquement. Veuillez copier l’URL manuellement."
   },
   "de": {
     "name": "Deutsch",
@@ -269,7 +293,10 @@ const messages = {
     "checking": "Suche läuft…",
     "latest": "Die Version ist aktuell.",
     "updated": "Das Update wird beim nächsten Öffnen wirksam.",
-    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut."
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.",
+    "shareApp": "Dieses Tool teilen",
+    "shareCopied": "Link kopiert",
+    "shareFailed": "Automatisches Kopieren fehlgeschlagen. Bitte URL manuell kopieren."
   },
   "it": {
     "name": "Italiano",
@@ -299,7 +326,10 @@ const messages = {
     "checking": "Verifica in corso…",
     "latest": "Hai già la versione più recente.",
     "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
-    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova."
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova.",
+    "shareApp": "Condividi questo strumento",
+    "shareCopied": "Link copiato",
+    "shareFailed": "Impossibile copiare automaticamente. Copia manualmente il link."
   },
   "ru": {
     "name": "Русский",
@@ -329,7 +359,10 @@ const messages = {
     "checking": "Проверка…",
     "latest": "У вас последняя версия.",
     "updated": "Новая версия будет доступна при следующем запуске.",
-    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку."
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку.",
+    "shareApp": "Поделиться инструментом",
+    "shareCopied": "Ссылка скопирована",
+    "shareFailed": "Не удалось скопировать автоматически. Скопируйте ссылку вручную."
   },
   "tr": {
     "name": "Türkçe",
@@ -359,7 +392,10 @@ const messages = {
     "checking": "Kontrol ediliyor…",
     "latest": "Sürüm güncel.",
     "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
-    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin."
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin.",
+    "shareApp": "Bu aracı paylaş",
+    "shareCopied": "Bağlantı kopyalandı",
+    "shareFailed": "Otomatik kopyalanamadı. Lütfen bağlantıyı elle kopyalayın."
   },
   "ar": {
     "name": "العربية",
@@ -389,7 +425,10 @@ const messages = {
     "checking": "جارٍ التحقّق…",
     "latest": "لديك أحدث إصدار.",
     "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
-    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا."
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا.",
+    "shareApp": "مشاركة هذه الأداة",
+    "shareCopied": "تم نسخ الرابط",
+    "shareFailed": "تعذّر النسخ تلقائيًا. يُرجى نسخ الرابط يدويًا."
   },
   "hi": {
     "name": "हिन्दी",
@@ -419,7 +458,10 @@ const messages = {
     "checking": "जाँच जारी है…",
     "latest": "आपके पास नवीनतम संस्करण है।",
     "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
-    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।"
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।",
+    "shareApp": "यह टूल साझा करें",
+    "shareCopied": "लिंक कॉपी किया गया",
+    "shareFailed": "अपने आप कॉपी नहीं हो सका। कृपया लिंक मैन्युअल रूप से कॉपी करें।"
   },
   "bn": {
     "name": "বাংলা",
@@ -449,7 +491,10 @@ const messages = {
     "checking": "যাচাই চলছে…",
     "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
     "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
-    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।"
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।",
+    "shareApp": "এই টুলটি শেয়ার করুন",
+    "shareCopied": "লিংক কপি হয়েছে",
+    "shareFailed": "স্বয়ংক্রিয়ভাবে কপি করা যায়নি। অনুগ্রহ করে লিংকটি নিজে কপি করুন।"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -479,7 +524,10 @@ const messages = {
     "checking": "Memeriksa…",
     "latest": "Versi sudah terbaru.",
     "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
-    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi."
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi.",
+    "shareApp": "Bagikan alat ini",
+    "shareCopied": "Tautan disalin",
+    "shareFailed": "Tidak dapat menyalin otomatis. Silakan salin tautan secara manual."
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -509,7 +557,10 @@ const messages = {
     "checking": "Đang kiểm tra…",
     "latest": "Bạn đang dùng phiên bản mới nhất.",
     "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
-    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại."
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại.",
+    "shareApp": "Chia sẻ công cụ này",
+    "shareCopied": "Đã sao chép liên kết",
+    "shareFailed": "Không thể tự sao chép. Vui lòng sao chép liên kết thủ công."
   },
   "th": {
     "name": "ไทย",
@@ -539,7 +590,10 @@ const messages = {
     "checking": "กำลังตรวจสอบ…",
     "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
     "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
-    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง"
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
+    "shareApp": "แชร์เครื่องมือนี้",
+    "shareCopied": "คัดลอกลิงก์แล้ว",
+    "shareFailed": "ไม่สามารถคัดลอกอัตโนมัติได้ โปรดคัดลอกลิงก์ด้วยตนเอง"
   }
 };
 
