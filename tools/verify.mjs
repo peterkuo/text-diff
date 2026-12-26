@@ -347,4 +347,24 @@ test('diff engine detects Chinese contract edits and key numeric changes', () =>
   // Strict mode catches the line break
   const strictRes = compareTexts('本合約有效期間\n自簽約日起算一年。', '本合約有效期間自簽約日起算一年。', { strict: true });
   assert.equal(strictRes.identical, false);
+
+  // Lowercase Chinese money, HH:MM time atomic match, and fraction not misclassified as date
+  const adv = compareTexts(
+    '本案費用為五萬元整，會議時間 14:00，雙方各負擔 1/2 費用。',
+    '本案費用為六萬元整，會議時間 15:30，雙方各負擔 3/4 費用。',
+    { strict: false }
+  );
+  assert.ok(adv.keyChanges.some(c => c.kind === 'money' && c.oldVal === '五萬元整' && c.newVal === '六萬元整'));
+  assert.ok(adv.keyChanges.some(c => c.kind === 'time' && c.oldVal === '14:00' && c.newVal === '15:30'));
+  assert.ok(!adv.keyChanges.some(c => c.kind === 'date' && (c.oldVal === '1/2' || c.newVal === '3/4')));
+
+  // Similarity-based paragraph pairing when a new clause is inserted before an edited clause
+  const inserted = compareTexts(
+    '第一條 費用\n本專案總價為五萬元整。',
+    '第一條 費用\n新增條款：雙方應保守商業機密。\n本專案總價為六萬元整。',
+    { strict: false }
+  );
+  const changedBlk = inserted.blocks.find(b => b.kind === 'changed');
+  assert.ok(changedBlk && changedBlk.oldText.includes('五萬元整') && changedBlk.newText.includes('六萬元整'));
+  assert.ok(inserted.keyChanges.some(c => c.kind === 'money' && c.oldVal === '五萬元整' && c.newVal === '六萬元整'));
 });

@@ -6,25 +6,25 @@
 - 裝置定位：一般全裝置工具（手機／平板直向優先，兼顧桌面並排審稿）。
 
 ## 使用者已確認的偏好、專案例外及原因
-- 使用者授權依設計提案預設方案實作 `v001` 並發布；`v002`（2026-12-25）依使用者全權委任完成 `webapp-kit` `d6540e5` 最新規範升級、R053 分享按鈕、防禦性前端、UI 打磨、GitHub Actions CI 與 `v001` 歷史封存。
+- 使用者授權依設計提案預設方案實作 `v001` 並發布；`v002`（2026-12-25）依使用者全權委任完成 `webapp-kit` `d6540e5` 最新規範升級、R053 分享按鈕、防禦性前端、UI 打磨、GitHub Actions CI 與 `v001` 歷史封存；`v003`（2026-12-26）依 `docs/REVIEW.md` 完成關鍵 Bug 與 Top 3 修繕。
 - 已採納之 80/20 極簡決策：
   - 僅支援貼上 ＋ 本機 `.txt` / `.md` 匯入（零外部套件，確保離線單檔輕量穩定）。
   - 預設寬鬆模式（自動忽略 PDF 複製常見的單行斷行與多餘空白），「嚴格比對空白與換行」收進「？」偏好設定。
   - 預設不寫入瀏覽器儲存空間以保護公用電腦隱私，「記住上次輸入（僅存本機）」收進「？」偏好設定（預設關）。
   - **R053 分享按鈕歸類**：純個人即時工具，置於「？」說明頁頂端顯眼處（`#shareApp`），守住主頁 80/20 極簡；點擊優先呼叫 `navigator.share`，不支援或失敗時降級複製乾淨正式網址 `https://peterkuo.github.io/text-diff/`（絕不夾帶輸入內容或查詢參數），並於對話框頂部固定預留空間顯示 1.8s 非擠動提示。
-  - 頂部固定 `v002 by TaiOne` 純文字署名（非 Beta，維持正式版標記），說明底部附 `https://peterkuo.github.io/webApps/` 原生連結（R042）。
+  - 頂部固定 `v003 by TaiOne` 純文字署名（非 Beta，維持正式版標記），說明底部附 `https://peterkuo.github.io/webApps/` 原生連結（R042）。
 
 ## 檔案分工、資料保存、版本與快取機制
-- `diff.js`：純前端中文段落／句子／詞元級差異引擎與金額、日期、百分比、數字異動抽出器。
-- `app.js`：UI 互動、防禦性儲存包裝（`text-diff.prefs` 含 `schemaVersion: 1`，自動遷移舊鍵並於 JSON 損毀時安全降級）、全域錯誤逃生橫幅（重設設定＋`history.go(0)` 重載）、R053 分享與剪貼簿降級、1.8s 非擠動 Toast、`?`／`Esc`／`Ctrl/⌘+Enter` 快捷鍵。
-- `index.html`、`style.css`：Open Graph meta（`og:type`、`og:title`、`og:description`、`og:url`、`og:image`）、共用 Design Tokens（`--bg`、`--surface`、`--ink`、`--accent`、`--line`、`--radius`、`--tap-min: 44px`）、WCAG AA 對比度修正、≥ 44×44px 觸控目標、`prefers-reduced-motion`、`.diff-block` `scroll-margin` 與離線 LICENSE `<pre>` 防溢位。
+- `diff.js`：純前端中文段落／句子／詞元級差異引擎（含 2-gram 相似度段落配對）與金額（含大／小寫中文數字）、時間（`HH:MM`）、日期（排除小分數誤判）、百分比、數字異動抽出器。
+- `app.js`：UI 互動（單邊空欄防呆、貼上／匯入／載入範例前備份復原、對調同步復原狀態、單處變動可跳轉、純條文修改摘要複製與低調出處、嚴格模式結果頁徽章）、防禦性儲存包裝（`text-diff.prefs` 含 `schemaVersion: 1`）、全域錯誤逃生橫幅（重設設定＋`history.go(0)` 重載）、R053 分享與剪貼簿降級、R098 Top Layer Popover Toast（1.8s）、`?`／`Esc`／`Ctrl/⌘+Enter` 快捷鍵；`APP_COPY` 完整支援 `zh-TW`、`zh-CN`、`en`、`ja`、`ko` 並優雅回退英文。
+- `index.html`、`style.css`：將低頻 `#language` 選單收進「？」偏好設定以維持主頁極簡、手機 `--top-gap` 收斂至 `20px`（R100）、`#toast` 啟用 `popover="manual"`（R098）、Open Graph meta、共用 Design Tokens（`--tap-min: 44px`）、WCAG AA 對比度修正、`prefers-reduced-motion` 與離線 LICENSE `<pre>` 防溢位。
 - `locales.js`：18 語系共用介面與新增 R053 分享文案（`shareApp`、`shareCopied`、`shareFailed`）。
 - `sw.js`、`site.js`、`download.js`、`versions.js`：沿用 `webapp-kit` 標準快取隔離、離線單檔與歷史版本機制。
 - `tools/smoke.mjs`、`.github/workflows/verify.yml`：GitHub Actions 自動跑 `node --test tools/verify.mjs`、Playwright 桌機/手機煙霧測試與部署後 Pages 巡檢。
-- 版本：`v002`（`version.js`）；歷史封存：`history/v001.html` 與 `history/index.json`（自 `origin/main` `db9451b` 封存）。
+- 版本：`v003`（`version.js`）；歷史封存：`history/v001.html` 與 `history/index.json`（自 `origin/main` `db9451b` 封存）。
 
 ## 單檔離線版產生與驗收、授權和素材來源
-- 原創無印風 PNG 圖示（180/192/512，由 `tools/icons.mjs` 產生）；`offline.html` 由 `tools/offline.mjs` 重建為 `v002`。
+- 原創無印風 PNG 圖示（180/192/512，由 `tools/icons.mjs` 產生）；`offline.html` 由 `tools/offline.mjs` 重建為 `v003`。
 - 授權：MIT License（`LICENSE`），零外部字型、零 CDN、零第三方執行期套件。
 
 ## 本次更新的通用偏好與範本同步狀態
@@ -58,18 +58,14 @@
 - GoatCounter 統計端點已接入 `site.js`（`/text-diff/`），僅於正式站連線瀏覽時觸發；尚未接入 Google Search Console。
 
 ## 已測項目與結果、實機待測項目
-- **靜態與單元測試**：`node --check` 全 `.js` 通過；`index.html` / `offline.html` 無重複 ID；`node --test tools/verify.mjs` **19 / 19 全部通過**（含 18 語系 `locales.js` + `directory-names.json`、離線單檔、`history/v001.html` 隔離驗證、快取隔離、GoatCounter 與中文合約差異比對）。
-- **無頭 Edge CDP 煙霧測試（7/7 PASS，0 console.error / 0 pageerror / 0 HTTP ≥ 400）**：
-  - 桌機 `1280x800` 與手機 `390x844` 無水平溢位、主按鍵可見、觸控目標 ≥ 44×44px、Open Graph meta 齊全。
-  - 範例載入 → 開始對照 → 關鍵數字異動摘要 → 複製摘要 1.8s 非擠動 Toast（不改按鈕寬度、自動淡出）→ 只看變動摺疊 → 下一處跳轉 → 返回編輯。
-  - 快捷鍵：輸入框內打 `?` 不誤開說明；框外按 `?` 開說明、`Esc` 關閉。
-  - R053 分享：位於 `?` 頂端、`≥ 44×44px`，剪貼簿降級僅複製乾淨正式網址且顯示對話框內回饋。
-  - 儲存與復原：預設不寫入草稿；開啟「記住上次輸入」後寫入 `schemaVersion: 1` 並重整還原；損毀 JSON 安全降級不白屏。
-  - 全域錯誤逃生橫幅：觸發錯誤顯示橫幅，按「重設設定」正常清除並恢復。
-  - 離線單檔 `file://`（手機 `390x844`）：`v002` 正常載入比對、展開 MIT LICENSE `<pre>` 無水平溢位。
+- **`v003` 自動化驗收（2026-12-26，全數通過）**：
+  - `node --check` 全 `.js` 通過；`node tools/offline.mjs` 重建 `offline.html` 通過。
+  - `node --test tools/verify.mjs`：**19 / 19 全部通過**（新增測試覆蓋小寫中文金額、`HH:MM` 時間、`1/2` 分數防誤判與插段相似度配對）。
+  - `node C:\projects\webApp\webapp-kit\tools\stability-lint.mjs text-diff`：**PASS（0 error, 0 warn）**。
+  - `node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs text-diff`：**PASS（5/5 gates）**。
 - **待測（實機）**：iPhone / iPad Safari 與 Android Chrome 實機安全區、系統原生分享面板（`navigator.share`）、螢幕鍵盤捲動、加入主畫面與離線重開。
 
 ## 已知限制與下一步
-- 第一版與 `v002` 僅處理純文字（`.txt` / `.md` 與複製貼上），不直接解析 `.docx` / `.pdf` 二進位檔。
-- `APP_COPY` 應用專用文案完整提供繁體中文（`zh-TW`）與英文（`en`），其餘語系回退英文（共用介面與 R053 分享文案已完整支援 18 語系）。
-- 發布後留意 GitHub Actions `Verify Web App` CI 結果，並由協調者統一同步 `webApps` 公開目錄。
+- 本工具僅處理純文字（`.txt` / `.md` 與複製貼上），不直接解析 `.docx` / `.pdf` 二進位檔。
+- `APP_COPY` 應用專用文案已完整提供 `zh-TW`、`zh-CN`、`en`、`ja`、`ko`，其餘語系回退英文（共用介面與 R053 分享文案完整支援 18 語系）。
+- 尚未收錄至 `webApps` 公開清單，待批次統一處理。

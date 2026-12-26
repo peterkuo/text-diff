@@ -6,9 +6,9 @@
   else root.TextDiffEngine = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
 
-  // Tokenize mixed Chinese/English/number text so numbers, amounts, dates,
+  // Tokenize mixed Chinese/English/number text so numbers, amounts, dates, times,
   // and English words stay intact instead of splitting mid-number or mid-date.
-  const TOKEN_RE = /(\d{2,4}\s*年\s*\d{1,2}\s*月\s*\d{1,2}\s*[日號]|\d{1,2}\s*月\s*\d{1,2}\s*[日號]|\d+(?:,\d{3})*(?:\.\d+)?\s*[%％]|\d{2,4}[\/\-]\d{1,2}(?:[\/\-]\d{1,2})?|\d+(?:,\d{3})*(?:\.\d+)?|[A-Za-z]+(?:['’-][A-Za-z]+)*|\r?\n|[ \t]+|[\u4e00-\u9fff\u3400-\u4dbf]|.)/g;
+  const TOKEN_RE = /(\d{2,4}\s*年\s*\d{1,2}\s*月\s*\d{1,2}\s*[日號]|\d{1,2}\s*月\s*\d{1,2}\s*[日號]|(?:[01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d)?|\d+(?:,\d{3})*(?:\.\d+)?\s*[%％]|\d{2,4}[\/\-]\d{1,2}(?:[\/\-]\d{1,2})?|\d+(?:,\d{3})*(?:\.\d+)?|[A-Za-z]+(?:['’-][A-Za-z]+)*|\r?\n|[ \t]+|[\u4e00-\u9fff\u3400-\u4dbf]|.)/g;
 
   function tokenize(text) {
     if (!text) return [];
@@ -179,15 +179,19 @@
     return merged;
   }
 
-  // Extract key numeric/financial/date/percentage items from a text snippet.
+  // Extract key numeric/financial/time/date/percentage items from a text snippet.
   const EXTRACTORS = [
     {
       kind: 'money',
-      re: /(?:(?:新臺幣|新台幣|台幣|人民幣|美金|美元|港幣|日圓|日幣|歐元|NT\$|NTD|USD|US\$|RMB|CNY|HK\$|JPY|\$)\s*\d+(?:,\d{3})*(?:\.\d+)?(?:\s*[萬億千百]?元整?|\s*[萬億])?|\d+(?:,\d{3})*(?:\.\d+)?\s*(?:[萬億千百]?元整?|萬|億)|[零壹貳參肆伍陸柒捌玖拾佰仟萬億]+元整?)/g
+      re: /(?:(?:新臺幣|新台幣|台幣|人民幣|美金|美元|港幣|日圓|日幣|歐元|NT\$|NTD|USD|US\$|RMB|CNY|HK\$|JPY|\$)\s*\d+(?:,\d{3})*(?:\.\d+)?(?:\s*[萬億千百]?元整?|\s*[萬億])?|\d+(?:,\d{3})*(?:\.\d+)?\s*(?:[萬億千百]?元整?|萬|億)|[零壹貳參肆伍陸柒捌玖拾佰仟萬億]+元整?|[零〇一二三四五六七八九十百千兩][零〇一二三四五六七八九十百千萬億兩]*(?:[萬億千百]?元整?|[萬億]))/g
+    },
+    {
+      kind: 'time',
+      re: /(?<![\d:])(?:[01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d)?(?![\d:])/g
     },
     {
       kind: 'date',
-      re: /(?:\d{2,4}\s*年\s*\d{1,2}\s*月\s*\d{1,2}\s*[日號]|\d{2,4}[\/\-]\d{1,2}[\/\-]\d{1,2}|\d{1,2}\s*月\s*\d{1,2}\s*[日號]|\d{1,2}\/\d{1,2}(?!\d)|\d+(?:\.\d+)?\s*(?:個?工作日|個?營業日|個?工作天|天內?|日內?|個月|週|周|年內?))/g
+      re: /(?:\d{2,4}\s*年\s*\d{1,2}\s*月\s*\d{1,2}\s*[日號]|\d{2,4}[\/\-]\d{1,2}[\/\-]\d{1,2}|\d{1,2}\s*月\s*\d{1,2}\s*[日號]|(?<![\d\/])(?:0?[1-9]|1[0-2])\/(?:0?[1-9]|[12]\d|3[01])(?![\d\/])|\d+(?:\.\d+)?\s*(?:個?工作日|個?營業日|個?工作天|天內?|日內?|個月|週|周|年內?))/g
     },
     {
       kind: 'percent',
@@ -198,6 +202,12 @@
       re: /\d+(?:,\d{3})*(?:\.\d+)?/g
     }
   ];
+
+  function isLikelyFraction(raw) {
+    const m = /^([1-9])\/([2-9]|10)$/.exec(raw);
+    if (!m) return false;
+    return Number(m[1]) < Number(m[2]);
+  }
 
   function extractKeyValues(text) {
     if (!text) return [];
@@ -213,10 +223,12 @@
         const start = match.index;
         const end = start + match[0].length;
         if (overlaps(start, end)) continue;
+        const raw = match[0].replace(/\s+/g, ' ').trim();
+        if (kind === 'date' && isLikelyFraction(raw)) continue;
         occupied.push({ start, end });
         found.push({
           kind,
-          raw: match[0].replace(/\s+/g, ' ').trim(),
+          raw,
           norm: match[0].replace(/[\s,，]/g, ''),
           index: start
         });
@@ -293,6 +305,80 @@
     return items;
   }
 
+  function bigramSimilarity(a, b) {
+    const s1 = String(a || '').replace(/\s+/g, '');
+    const s2 = String(b || '').replace(/\s+/g, '');
+    if (!s1 || !s2) return 0;
+    if (s1 === s2) return 1;
+    if (s1.length < 2 || s2.length < 2) return s1 === s2 ? 1 : 0;
+    const counts = new Map();
+    for (let i = 0; i < s1.length - 1; i++) {
+      const bg = s1.slice(i, i + 2);
+      counts.set(bg, (counts.get(bg) || 0) + 1);
+    }
+    let overlap = 0;
+    for (let i = 0; i < s2.length - 1; i++) {
+      const bg = s2.slice(i, i + 2);
+      const c = counts.get(bg) || 0;
+      if (c > 0) {
+        overlap++;
+        counts.set(bg, c - 1);
+      }
+    }
+    return (2 * overlap) / ((s1.length - 1) + (s2.length - 1));
+  }
+
+  // Pair deleted and inserted paragraphs by character bigram similarity so inserting
+  // a new clause before an edited clause does not misalign subsequent clauses.
+  function pairChangedParagraphs(dels, ins) {
+    if (dels.length === 1 && ins.length === 1) {
+      return [{ kind: 'changed', oldText: dels[0], newText: ins[0] }];
+    }
+    const candidates = [];
+    for (let d = 0; d < dels.length; d++) {
+      for (let n = 0; n < ins.length; n++) {
+        const score = bigramSimilarity(dels[d], ins[n]);
+        if (score >= 0.25) candidates.push({ d, n, score });
+      }
+    }
+    candidates.sort((x, y) => y.score - x.score || Math.abs(x.d - x.n) - Math.abs(y.d - y.n));
+
+    const pairedDel = new Map();
+    const usedIns = new Set();
+    for (const c of candidates) {
+      if (pairedDel.has(c.d) || usedIns.has(c.n)) continue;
+      pairedDel.set(c.d, c.n);
+      usedIns.add(c.n);
+    }
+
+    const out = [];
+    const emittedIns = new Set();
+    let nextIns = 0;
+    for (let d = 0; d < dels.length; d++) {
+      if (pairedDel.has(d)) {
+        const targetN = pairedDel.get(d);
+        while (nextIns < targetN) {
+          if (!usedIns.has(nextIns) && !emittedIns.has(nextIns)) {
+            out.push({ kind: 'ins', oldText: '', newText: ins[nextIns] });
+            emittedIns.add(nextIns);
+          }
+          nextIns++;
+        }
+        out.push({ kind: 'changed', oldText: dels[d], newText: ins[targetN] });
+        emittedIns.add(targetN);
+        if (nextIns === targetN) nextIns++;
+      } else {
+        out.push({ kind: 'del', oldText: dels[d], newText: '' });
+      }
+    }
+    for (let n = 0; n < ins.length; n++) {
+      if (!emittedIns.has(n)) {
+        out.push({ kind: 'ins', oldText: '', newText: ins[n] });
+      }
+    }
+    return out;
+  }
+
   function compareTexts(oldText, newText, options = {}) {
     const strict = Boolean(options.strict);
     const oldParas = splitParagraphs(oldText, strict);
@@ -317,32 +403,30 @@
       } else if (op.type === 'del' && paraOps[i + 1] && paraOps[i + 1].type === 'ins') {
         const dels = op.items;
         const ins = paraOps[i + 1].items;
-        const pairCount = Math.min(dels.length, ins.length);
-        for (let k = 0; k < pairCount; k++) {
-          const segments = diffParagraphText(dels[k], ins[k]);
+        const paired = pairChangedParagraphs(dels, ins);
+        for (const entry of paired) {
           const blockIndex = blocks.length;
-          blocks.push({
-            kind: 'changed',
-            oldText: dels[k],
-            newText: ins[k],
-            segments
-          });
-          changeCount++;
-          keyChanges.push(...extractKeyChangesFromSegments(segments, blockIndex));
-        }
-        for (let k = pairCount; k < dels.length; k++) {
-          const segments = [{ type: 'del', text: dels[k] }];
-          const blockIndex = blocks.length;
-          blocks.push({ kind: 'del', oldText: dels[k], newText: '', segments });
-          changeCount++;
-          keyChanges.push(...extractKeyChangesFromSegments(segments, blockIndex));
-        }
-        for (let k = pairCount; k < ins.length; k++) {
-          const segments = [{ type: 'ins', text: ins[k] }];
-          const blockIndex = blocks.length;
-          blocks.push({ kind: 'ins', oldText: '', newText: ins[k], segments });
-          changeCount++;
-          keyChanges.push(...extractKeyChangesFromSegments(segments, blockIndex));
+          if (entry.kind === 'changed') {
+            const segments = diffParagraphText(entry.oldText, entry.newText);
+            blocks.push({
+              kind: 'changed',
+              oldText: entry.oldText,
+              newText: entry.newText,
+              segments
+            });
+            changeCount++;
+            keyChanges.push(...extractKeyChangesFromSegments(segments, blockIndex));
+          } else if (entry.kind === 'del') {
+            const segments = [{ type: 'del', text: entry.oldText }];
+            blocks.push({ kind: 'del', oldText: entry.oldText, newText: '', segments });
+            changeCount++;
+            keyChanges.push(...extractKeyChangesFromSegments(segments, blockIndex));
+          } else {
+            const segments = [{ type: 'ins', text: entry.newText }];
+            blocks.push({ kind: 'ins', oldText: '', newText: entry.newText, segments });
+            changeCount++;
+            keyChanges.push(...extractKeyChangesFromSegments(segments, blockIndex));
+          }
         }
         i++;
       } else if (op.type === 'del') {

@@ -44,7 +44,6 @@
         <span class="meta-version" dir="ltr"><small id="version"></small> <small class="byline">by TaiOne</small></span>
       </div>
       <div class="topbar-actions">
-        <select id="language" aria-label="語言"></select>
         <button id="help" class="icon-btn" type="button" aria-label="使用說明" aria-haspopup="dialog">?</button>
       </div>
     </header>
@@ -113,7 +112,10 @@
       </aside>
 
       <div class="result-toolbar">
-        <span id="diffStats" class="diff-stats" role="status"></span>
+        <div class="diff-stats-group">
+          <span id="diffStats" class="diff-stats" role="status"></span>
+          <span id="modeBadge" class="mode-badge" hidden></span>
+        </div>
         <div class="result-controls">
           <div class="segmented" role="group" aria-label="檢視方式">
             <button id="modeMerged" class="seg-btn" type="button" aria-pressed="true">疊看</button>
@@ -142,7 +144,7 @@
     </footer>
   </main>
 
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="toast" class="toast" popover="manual" role="status" aria-live="polite" hidden></div>
 
   <dialog aria-labelledby="guide">
     <form method="dialog" class="dialog-head">
@@ -165,13 +167,16 @@
     </section>
 
     <section class="help-section" id="helpIntro">
-      <p id="helpP1">將<strong>舊版文字</strong>與<strong>新版文字</strong>貼入兩張紙卡（或匯入本機 <code>.txt</code>／<code>.md</code> 檔），按<strong>開始對照</strong>即可找出所有字句增刪。從 Word 或 PDF 審稿時，直接全選複製貼上即可。</p>
-      <p id="helpP2">刪除內容以<strong>淡紅螢光與刪除線</strong>標示，新增內容以<strong>淡綠螢光與底線</strong>標示。頂端便利貼會自動抽出有變動的<strong>金額、日期、百分比與數字</strong>，點擊任一筆可直接跳到內文位置。</p>
-      <p id="helpP3">所有比對皆在你的裝置本機完成，<strong>不會上傳任何文字到網路</strong>，也不會預設存進瀏覽器紀錄，保護合約與報價單隱私。</p>
+      <p id="helpP1">貼入舊版與新版文字（或匯入本機 .txt／.md 純文字檔），按「開始對照」即可用淡紅刪除線與淡綠底線標出字句增刪，並自動整理金額、日期、時間與比例異動。</p>
+      <p id="helpP2">全程本機運算、零上傳，預設不寫入瀏覽器暫存，保護合約與報價單隱私。</p>
     </section>
 
     <section class="help-section pref-section">
       <h3 id="prefHeading">偏好設定</h3>
+      <div class="pref-lang-row">
+        <label for="language" id="prefLangLabel" data-text="language">語言</label>
+        <select id="language" aria-label="語言"></select>
+      </div>
       <label class="pref-row">
         <input id="prefStrict" type="checkbox">
         <span>
